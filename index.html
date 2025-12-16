@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aroma Log - Compact PDF</title>
+    <title>Aroma Log - Final Edition</title>
     <style>
         /* 全体デザイン（スマホ表示用） */
         body { 
@@ -119,15 +119,41 @@
         let wishList = JSON.parse(localStorage.getItem('aromaApp_wish')) || [];
         let currentList = currentTab === 'have' ? haveList : wishList;
 
+        // --- ★ここから重複チェックの追加★ ---
+        // 「欲しいもの」リストに登録する時、
+        // 「持っているもの」リストに同じ名前がないかチェック
+        if (currentTab === 'wish' && editId === null) {
+            const normalizedName = name.toLowerCase();
+            const isAlreadyHave = haveList.some(item => item.name.toLowerCase() === normalizedName);
+            
+            if (isAlreadyHave) {
+                alert("そのアロマは既に「持っている」リストに登録されています！");
+                return; // 登録を中断
+            }
+        }
+        // 「欲しいもの」リスト内で重複がないかもチェック (編集時以外)
+        if (editId === null) {
+            const normalizedName = name.toLowerCase();
+            const isDuplicateInCurrent = currentList.some(item => item.name.toLowerCase() === normalizedName);
+            if (isDuplicateInCurrent) {
+                alert("既にリストに同じ名前のアロマがあります。");
+                return; // 登録を中断
+            }
+        }
+        // --- ★重複チェックここまで★ ---
+
         if (editId) {
+            // 編集処理
             currentList = currentList.map(i => i.id === editId ? { ...i, name, memo } : i);
             editId = null;
             document.getElementById('add-btn').innerText = 'リストに追加';
             document.getElementById('cancel-btn').style.display = 'none';
         } else {
-            if (currentList.some(item => item.name === name)) { alert("既にあります"); return; }
+            // 新規追加処理
             currentList.push({ id: Date.now(), name, memo });
         }
+        
+        // リストを保存
         localStorage.setItem('aromaApp_' + currentTab, JSON.stringify(currentList));
         nameInput.value = ''; memoInput.value = '';
         displayAromas();
